@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//private/tmp/**)",
+      "Bash(mkdir -p /Users/pyaesone/meng/cv_project/lib)",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css\" -o katex.min.css)",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js\" -o katex.min.js)",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js\" -o auto-render.min.js)"
+    ]
+  }
+}

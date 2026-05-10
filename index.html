@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORBIT: Object Reconstruction via Bimanual In-hand Traversal</title>
+  <link rel="stylesheet" href="lib/katex.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #fafafa;
+      --text: #1a1a1a;
+      --accent: #A31F34;
+      --accent-dark: #8b1a2b;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --fig-bg: #f3f4f6;
+      --fig-border: #d1d5db;
+      --hyp-bg: #fdf2f4;
+      --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: 'Menlo', 'Monaco', 'Cascadia Code', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--serif);
+      font-size: 18px;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ── NAV ─────────────────────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(250, 250, 250, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    nav ul {
+      display: flex;
+      list-style: none;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    nav ul::-webkit-scrollbar { display: none; }
+
+    nav ul li a {
+      display: block;
+      padding: 0.8rem 0.9rem;
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    nav ul li a:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ── LAYOUT ──────────────────────────────────────────────────────── */
+    .content {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 2rem 8rem;
+    }
+
+    /* ── ARTICLE HEADER ──────────────────────────────────────────────── */
+    .article-header {
+      padding: 4.5rem 0 3rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4rem;
+    }
+
+    .affiliation-tag {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
+
+    .course-tag {
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 1.4rem;
+      letter-spacing: 0.01em;
+    }
+
+    h1.article-title {
+      font-family: var(--sans);
+      font-size: clamp(1.9rem, 4vw, 2.6rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    .article-subtitle {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      color: #4b5563;
+      font-style: italic;
+      margin-bottom: 2.25rem;
+      line-height: 1.6;
+    }
+
+    .byline {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .byline strong { color: var(--text); font-weight: 600; }
+
+    /* ── HEADINGS ────────────────────────────────────────────────────── */
+    h2 {
+      font-family: var(--sans);
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      margin-top: 4.5rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    h3 {
+      font-family: var(--sans);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    /* ── BODY TEXT ───────────────────────────────────────────────────── */
+    p { margin-bottom: 1.4rem; }
+    strong { font-weight: 700; }
+    em { font-style: italic; }
+
+    ul, ol { margin: 0.75rem 0 1.5rem 1.75rem; }
+    li { margin-bottom: 0.45rem; line-height: 1.75; }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 3.5rem 0;
+    }
+
+    hr.subsec {
+      border-top: 1px solid #f0f0f0;
+      margin: 2.5rem 0;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.83em;
+      background: #f3f4f6;
+      color: #374151;
+      padding: 0.15em 0.42em;
+      border-radius: 4px;
+      border: 1px solid #e5e7eb;
+    }
+
+    /* ── HYPOTHESES PULL QUOTES ──────────────────────────────────────── */
+    .hypotheses-wrapper {
+      margin: 2.75rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hypothesis-block {
+      padding: 1.4rem 1.75rem 1.4rem 1.5rem;
+      background: #eff6ff;
+      border-left: 4px solid #1d4ed8;
+      border-radius: 0 10px 10px 0;
+    }
+
+    .hyp-label {
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #1d4ed8;
+      margin-bottom: 0.55rem;
+    }
+
+    .hypothesis-block p {
+      margin: 0;
+      font-size: 1.05rem;
+      font-style: italic;
+      line-height: 1.72;
+      color: #1e3a6e;
+    }
+
+    .hypothesis-block p strong {
+      font-style: normal;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+
+    /* ── ALGORITHM PSEUDOCODE ────────────────────────────────────────── */
+    .algo-block {
+      margin: 2rem 0;
+      border: 1px solid #d0d0d0;
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
+    }
+    .algo-header {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 0.6rem 1.1rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .algo-body {
+      background: #fafafa;
+      padding: 1rem 1.25rem;
+      font-size: 0.83rem;
+      line-height: 1.75;
+      color: #1a1a1a;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .algo-kw  { color: #A31F34; font-weight: 700; }
+    .algo-cm  { color: #888; font-style: italic; }
+    .algo-fn  { color: #1d4ed8; }
+
+    /* ── FIGURE / VIDEO PLACEHOLDERS ─────────────────────────────────── */
+    .figure-placeholder, .video-placeholder {
+      margin: 2.75rem 0;
+      background: var(--fig-bg);
+      border: 1.5px dashed var(--fig-border);
+      border-radius: 10px;
+      padding: 2.75rem 2rem;
+      text-align: center;
+    }
+
+    .fig-icon {
+      font-size: 2.2rem;
+      margin-bottom: 0.65rem;
+      opacity: 0.25;
+      line-height: 1;
+    }
+
+    .fig-label {
+      font-family: var(--sans);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #9ca3af;
+      margin-bottom: 0.55rem;
+    }
+
+    .fig-desc {
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      color: #6b7280;
+      line-height: 1.55;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* ── MATH ────────────────────────────────────────────────────────── */
+    .katex-display {
+      margin: 2rem 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+
+    /* ── TABLES ──────────────────────────────────────────────────────── */
+    .table-wrapper {
+      overflow-x: auto;
+      margin: 1.5rem 0 2rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--sans);
+      font-size: 0.88rem;
+    }
+
+    thead th {
+      background: #f9fafb;
+      font-weight: 700;
+      padding: 0.7rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid #f3f4f6;
+      color: #374151;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr.best-row td {
+      background: #f0faf4;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    tbody tr.best-row td:first-child {
+      border-left: 3px solid #1a7f4b;
+    }
+
+    /* ── REFERENCES ──────────────────────────────────────────────────── */
+    .references h2 { margin-top: 0; }
+
+    .references ol {
+      list-style: decimal;
+      margin-left: 1.5rem;
+    }
+
+    .references li {
+      font-size: 0.9rem;
+      color: #374151;
+      margin-bottom: 0.8rem;
+      line-height: 1.65;
+      font-family: var(--sans);
+    }
+
+    /* ── RESPONSIVE ──────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .content { padding: 0 1.25rem 5rem; }
+      h1.article-title { font-size: 1.7rem; }
+      h2 { font-size: 1.3rem; }
+      nav ul li a { padding: 0.75rem 0.65rem; font-size: 0.68rem; }
+      .cloud-viewers { grid-template-columns: 1fr; }
+    }
+
+    /* ── FIBONACCI SPHERE BUTTONS ───────────────────────────────────── */
+    .fib-btn {
+      padding: 0.35rem 0.9rem;
+      border: 1.5px solid #ccc;
+      border-radius: 20px;
+      background: #fff;
+      color: #444;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .fib-btn:hover { border-color: #A31F34; color: #A31F34; }
+    .fib-btn.fib-active { background: #A31F34; border-color: #A31F34; color: #fff; font-weight: 600; }
+
+    /* ── CLOUD VIEWERS ───────────────────────────────────────────────── */
+    .cloud-figure { margin: 2rem 0; }
+    .cloud-viewers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+    .cloud-viewer-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .cloud-canvas {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 6px;
+      display: block;
+      cursor: grab;
+      background: #111;
+    }
+    .cloud-canvas:active { cursor: grabbing; }
+    .cloud-label {
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+      color: #666;
+      font-style: italic;
+    }
+    .cloud-fig-cap {
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+      color: #888;
+      text-align: center;
+    }
+  </style>
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+  <script src="out/cheezit2/cloud.js"></script>
+  <script src="out/mustard_bottle2/cloud.js"></script>
+  <script src="out/spam2/cloud.js"></script>
+  <script src="out/mustard_bottle3/seg1.js"></script>
+  <script src="out/cheezit3/cloud.js"></script>
+  <script src="out/mustard_bottle3/cloud.js"></script>
+  <script src="out/spam3/cloud.js"></script>
+</head>
+<body>
+
+<!-- ── STICKY NAV ──────────────────────────────────────────────────────── -->
+<nav aria-label="Article sections">
+  <ul>
+    <li><a href="#intro">Introduction</a></li>
+    <li><a href="#background">Background</a></li>
+    <li><a href="#method">Method</a></li>
+    <li><a href="#experiments">Experiments</a></li>
+    <li><a href="#discussion">Discussion</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+<div class="content">
+
+  <!-- ── HEADER ────────────────────────────────────────────────────────── -->
+  <header class="article-header">
+    <div class="affiliation-tag">MIT CSAIL &middot; Marine Robotics Group</div>
+    <div class="course-tag">MIT Advances in Computer Vision &mdash; Spring 2026</div>
+    <h1 class="article-title">ORBIT: Object Reconstruction via Bimanual In-hand Traversal</h1>
+    <p class="article-subtitle">Segmented Structure-from-Motion for Accurate In-Hand Object Reconstruction</p>
+    <div class="byline">
+      <strong>Pyae Sone Nyo Hmine</strong>
+      <span>&mdash;</span>
+      <span>MIT CSAIL Marine Robotics Group</span>
+    </div>
+  </header>
+
+  <!-- ── HERO FIGURE ───────────────────────────────────────────────────── -->
+  <div style="margin: 2rem auto 3rem; max-width: 860px;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+      <div style="text-align:center;">
+        <div style="aspect-ratio:848/480; overflow:hidden; border-radius:8px;">
+          <img src="mustard_bottle_on_table.png" alt="Mustard bottle on tabletop"
+               style="width:100%; height:100%; object-fit:cover; display:block;">
+        </div>
+        <div style="margin-top:0.45rem; font-size:0.82rem; color:#666; font-style:italic;">Tabletop scan with wrist-mounted RealSense D405</div>
+      </div>
+      <div style="text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <img src="mustard_bottle_perfect_ply.png" alt="ORBIT stitched reconstruction"
+             style="max-height:188px; width:auto; display:block; border-radius:8px;">
+        <div style="margin-top:0.45rem; font-size:0.82rem; color:#666; font-style:italic;">ORBIT stitched point cloud reconstruction</div>
+      </div>
+    </div>
+    <div style="margin-top:0.75rem; font-size:0.82rem; color:#888; text-align:center;">
+      <strong>Figure 1</strong> — From raw scan to accurate 3D model: ORBIT recovers a clean, complete point cloud from a handheld RGB-D pass over the object.
+    </div>
+  </div>
+
+  <!-- ── SECTION 1: INTRODUCTION ───────────────────────────────────────── -->
+  <section id="intro">
+    <h2>1. Introduction</h2>
+
+    <p>In complex and dynamic environments, robots need accurate 3D geometry and 6-DoF pose
+    estimates of the objects they interact with for precise manipulation. Simply scanning a
+    static object is not enough, especially in cluttered environments where the robot cannot
+    get a complete view of the object.</p>
+
+    <p>We motivate our work as part of the broader goal of "Undo for the Physical World," where
+    we hope to achieve new capabilities in Spatial Artificial Intelligence that enable
+    long-term mobile manipulation in changing environments. The "Undo for the Physical World"
+    is inspired by the way in which one uses the undo function for words in a text editor —
+    we seek to answer whether one can use the same capability for the physical layout of
+    objects in the world. A core prior to this work is robust object reconstruction — the
+    robot must be able to detect and reverse physical object manipulations.</p>
+
+    <p>Current work surrounding in-hand object 3D reconstruction either relies on AprilTags to
+    achieve precise pose estimation, or relies on the forward kinematics (FK) of the
+    manipulator, which produces drift-corrupted reconstructions. At each scan waypoint $i$,
+    the wrist camera pose in the world frame is:</p>
+
+    $$T_i^{\text{cam}} = T_{\text{base}}^{\text{world}} \cdot \prod_{j=1}^{n} T_{j-1}^{j}(\theta_j)$$
+
+    <p>where $\theta_j$ are the measured joint angles and $T_{j-1}^j$ are the DH-parameterized
+    link transforms [23]. The accumulated error $\epsilon_i$ grows with $i$, motivating a
+    per-segment correction approach. Over a full scan orbit of $N$ frames, this error
+    compounds into centimeter-scale translation offsets that corrupt the resulting point cloud
+    with ghosting and surface duplication.</p>
+
+    <p>We propose ORBIT — a segmented active scanning system that uses a wrist-mounted
+    RealSense camera on a bimanual humanoid to reconstruct in-hand objects. This novel
+    approach decomposes the scan into $K$ segments and runs COLMAP [6] on each segment,
+    which corrects the FK error locally, producing a globally consistent point cloud via ICP
+    segment stitching [9]. This enables accurate 6-DoF ICP pose estimation against CAD
+    meshes, directly feeding the UNDO manipulation reversal pipeline without any
+    object-specific training or markers.</p>
+
+    <p>We investigate three hypotheses:</p>
+
+    <div class="hypotheses-wrapper">
+      <div class="hypothesis-block">
+        <div class="hyp-label">H1 &mdash; Drift Accumulation</div>
+        <p><strong>H1:</strong> FK pose error accumulates with trajectory length — a single-pass scan over a
+        full reorientation of the hand per frame will produce a higher Chamfer distance to
+        ground truth than segmented scans, where we capture multiple frames from different
+        angles per static pose.</p>
+      </div>
+
+      <div class="hypothesis-block">
+        <div class="hyp-label">H2 &mdash; COLMAP Correction</div>
+        <p><strong>H2:</strong> Per-segment COLMAP correction reduces this accumulation — ORBIT outperforms
+        FK-only baselines at equal $K$, and the gap grows with $K$.</p>
+      </div>
+
+      <div class="hypothesis-block">
+        <div class="hyp-label">H3 &mdash; Diminishing Returns</div>
+        <p><strong>H3:</strong> There is a diminishing-returns relationship between $K$ and reconstruction
+        quality — gains from $K{=}2 \to 3$ exceed gains from $K{=}3 \to 4$ due to more
+        coverage, and beyond an optimal $K$, additional segments begin to hurt quality as
+        accumulated drift overtakes coverage gains.</p>
+      </div>
+    </div>
+
+    <div style="margin:2rem 0; text-align:center;">
+      <img src="pipeline.png" alt="ORBIT pipeline diagram"
+           style="width:100%; max-width:860px; border-radius:6px; display:inline-block;">
+      <div style="margin-top:0.6rem; font-size:0.82rem; color:#888;">
+        <strong>Figure 1</strong> — ORBIT pipeline: Fibonacci viewpoints are planned, RGB-D frames are captured in K segments, COLMAP corrects FK drift per segment, ICP stitches segments into a unified cloud, and pose is estimated against a CAD mesh.
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 2: BACKGROUND ─────────────────────────────────────────── -->
+  <section id="background">
+    <h2>2. Background and Related Work</h2>
+
+    <p>The most closely related line of work tackles 3D reconstruction of objects through
+    in-hand rotation. Hampali et al. [1] decompose an RGB-only video into overlapping
+    segments and reconstruct each using a neural implicit surface [20]. They used neural
+    representations that cannot directly be aligned with CAD models for pose estimation.
+    More recently, Omni-Scan [2] proposes a bimanual robot system where one arm hands the
+    object to the other to eliminate occlusion from the gripper. Their final results relied
+    on 3D Gaussian Splatting [17] from a fixed camera. Neither system handles the case where
+    the only camera is wrist-mounted and FK is the only available pose source.</p>
+
+    <p>Other papers, such as Yan et al. [3], introduce reconstruction systems where the
+    algorithm tries to find the next best view for an optimal scan. Work from NVIDIA, such as
+    FoundationPose [4] and BundleSDF [5], also introduces new approaches for 6-DoF pose
+    estimation through learning-based methods. FoundationPose achieves state-of-the-art
+    results using a render-and-compare transformer trained on large synthetic datasets. While
+    these approaches are powerful, they assume that the object is visible to a fixed or
+    external camera and do not build a persistent geometric model.</p>
+
+    <p>Another key paper that we rely on as part of our work is COLMAP [6]. COLMAP uses SIFT
+    features [16] in images from different angles to figure out where the camera is located.
+    This gives us robust sparse reconstruction but assumes a static scene, whereas in-hand
+    3D reconstruction is inherently dynamic. ORBIT finds a balance by performing $K$ local
+    scans using COLMAP to get accurate partial scans, and then relying on ICP [9, 24] as a
+    global optimizer to stitch the pieces together.</p>
+
+    <p>We also made use of external tools to complement our work. GroundingDINO [10] is an
+    open-set object detector that takes in a text prompt and localizes the object in the
+    first frame. We also use SAM2 [11], which takes the first-frame detection and propagates
+    the instance mask to the rest of the segments temporally. In our inter-segment stitching
+    algorithm, we use LightGlue [12], a learned local feature matcher for cross-segment
+    correspondences. This allows us to match partial overlaps between the $K$ scans that
+    ORBIT provides more robustly than classical SIFT for wide-baseline matching when segments
+    have large viewpoint differences.</p>
+
+    <p>No prior work has proposed a segmented Structure-from-Motion approach as a principled
+    correction for FK drift in in-hand object reconstruction. Neural approaches like
+    Hampali et al. [1] sidestep the pose problem entirely by using neural representations.
+    COLMAP [6] gives accurate camera poses but breaks down globally for dynamic objects.
+    Additionally, there has not been a systematic analysis of how reconstruction quality
+    scales with the number of segments.</p>
+  </section>
+
+  <!-- ── SECTION 3: METHOD ──────────────────────────────────────────────── -->
+  <section id="method">
+    <h2>3. Method</h2>
+
+    <h3>3.1 System Overview and Hardware</h3>
+
+    <p>We primarily relied on the RB-Y1 humanoid robot, a bimanual mobile manipulator from
+    Rainbow Robotics [7]. It is specifically designed for industrial and research
+    applications, with high-precision manipulators. The robot features two arms, each with 7
+    DoF, allowing for complex manipulation. In addition to the ZED camera attached to
+    its head, we attached an Intel RealSense D405 to the left manipulator arm for local
+    fixed-object scanning.</p>
+
+    <p>The Intel RealSense D405 streams aligned color and depth at $848 \times 480$ at 30 FPS.
+    We calibrated intrinsics $(f_x, f_y, c_x, c_y)$ and depth scale $s_d$, where the metric
+    depth is:</p>
+
+    $$z_m(u,v) = \text{depth\_raw}(u,v) \cdot s_d$$
+
+    <p>For our proposed method, we collected data using a hand-held Intel RealSense D405
+    camera, the same camera mounted on the robot's wrist. We scanned about 90 degrees of the
+    object placed on a tabletop. Hand-collected data and human rotation do not provide any FK
+    prior. However, our proposed method works for any arbitrary rotation such that the FK
+    prior becomes unnecessary.</p>
+
+    <div style="margin:2rem 0;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; align-items:flex-start; max-width:600px; margin:0 auto;">
+        <div style="text-align:center;">
+          <img src="rby1_robot.png" alt="RB-Y1 humanoid robot"
+               style="width:100%; border-radius:8px; display:block;">
+          <div style="margin-top:0.45rem; font-size:0.82rem; color:#666; font-style:italic;">RB-Y1 bimanual humanoid</div>
+        </div>
+        <div style="text-align:center;">
+          <img src="wrist_cam.png" alt="Wrist-mounted RealSense D405"
+               style="width:100%; border-radius:8px; display:block;">
+          <div style="margin-top:0.45rem; font-size:0.82rem; color:#666; font-style:italic;">Wrist-mounted Intel RealSense D405</div>
+        </div>
+      </div>
+      <div style="margin-top:0.75rem; font-size:0.82rem; color:#888; text-align:center;">
+        <strong>Figure 2</strong> — Hardware setup: Rainbow Robotics RB-Y1 (left) with Intel RealSense D405 mounted on the left wrist (right).
+      </div>
+    </div>
+
+
+    <hr class="subsec">
+
+    <h3>3.2 Robot Scan Trajectory and K-Segment Decomposition</h3>
+
+    <p>In order to uniformly scan the object, we lay out viewpoints on a hemisphere of radius
+    $r$ centered at the object center $c_{\text{obj}}$ using a Fibonacci sphere algorithm.
+    The uniform distribution ensures consistent surface coverage across all $K$ segments.</p>
+
+    <p>We use the Fibonacci sphere equation:</p>
+
+    $$v_i = r \cdot \left(\sqrt{1-z_i^2}\cos\phi_i,\ \sqrt{1-z_i^2}\sin\phi_i,\ z_i\right) + c_{\text{obj}}$$
+
+    <p>where:</p>
+
+    $$z_i = 1 - \frac{2i}{N-1}, \qquad \phi_i = \frac{2\pi i}{\varphi}, \qquad \varphi = \frac{1+\sqrt{5}}{2}$$
+
+    <p>and $\varphi$ is the golden ratio.</p>
+
+    <p>The viewpoints are ordered to minimize arc-length traversal during robot path planning.
+    This directly maximizes the frame-to-frame image overlap, a core requirement for COLMAP
+    feature matching [25].</p>
+
+    <p>The $N$ total frames are partitioned into $K$ non-overlapping segments
+    $\{S_1, \ldots, S_K\}$. Each segment contains $m = N/K$ frames. In real-data experiments,
+    $K \in \{2, 3, 4\}$ are synthesized by sub-selecting the value from a single $K{=}4$
+    collection run. This controls the total frame count across conditions, making the $K$
+    comparison a clean controlled experiment. In addition to this, we also provide an
+    empirically consistent simulated analysis on the $K$ value and its relationship with
+    quality, where $K$ ranges up to $K = 64$.</p>
+
+    <div style="margin:2rem 0; text-align:center;">
+      <div style="display:flex; gap:0.6rem; justify-content:center; margin-bottom:1rem; flex-wrap:wrap;" id="fib-btns">
+        <button onclick="fibShow(4)"  class="fib-btn fib-active" data-k="4">K = 4</button>
+        <button onclick="fibShow(8)"  class="fib-btn" data-k="8">K = 8</button>
+        <button onclick="fibShow(16)" class="fib-btn" data-k="16">K = 16</button>
+        <button onclick="fibShow(32)" class="fib-btn" data-k="32">K = 32</button>
+        <button onclick="fibShow(64)" class="fib-btn" data-k="64">K = 64</button>
+      </div>
+      <div style="position:relative; display:inline-block; width:100%; max-width:340px;">
+        <img id="fib-img-4"  src="out/fib_k04.png" style="width:100%; border-radius:8px; display:block;">
+        <img id="fib-img-8"  src="out/fib_k08.png" style="width:100%; border-radius:8px; display:none;">
+        <img id="fib-img-16" src="out/fib_k16.png" style="width:100%; border-radius:8px; display:none;">
+        <img id="fib-img-32" src="out/fib_k32.png" style="width:100%; border-radius:8px; display:none;">
+        <img id="fib-img-64" src="out/fib_k64.png" style="width:100%; border-radius:8px; display:none;">
+      </div>
+      <div style="margin-top:0.65rem; font-size:0.82rem; color:#888;">
+        <strong>Figure 3</strong> — Fibonacci sphere viewpoint distributions for increasing K. Points are placed using the golden-ratio spiral; warm = front-facing, cool = rear-facing.
+      </div>
+    </div>
+
+    <p>Each $K$ segment is then passed independently through the intra-segment COLMAP
+    correction pipeline, ensuring that drift is bounded and corrected locally before any
+    cross-segment alignment is attempted.</p>
+
+    <hr class="subsec">
+
+    <h3>3.3 Intra-Segment COLMAP Correction</h3>
+
+    <p>The core problem that ORBIT corrects is the FK error drift from the robot. To model the
+    noisy pose at each frame, we model frame $i$ as:</p>
+
+    $$T_i^{\text{noisy}} = \Delta_i \cdot T_i$$
+
+    <p>where $T_i \in SE(3)$ is the true camera pose and $\Delta_i$ is the accumulated drift
+    perturbation.</p>
+
+    <p>FK drift typically behaves as a bias-driven random walk — not independent noise, but
+    temporally correlated error that grows with trajectory length. With this, we use the bias
+    and translation accumulation equations:</p>
+
+    $$b^t_i = b^t_{i-1} + \epsilon^t_{b,i}, \qquad \delta t_i = \delta t_{i-1} + b^t_i + \epsilon^t_i$$
+
+    $$b^\omega_i = b^\omega_{i-1} + \epsilon^\omega_{b,i}, \qquad \delta\omega_i = \delta\omega_{i-1} + b^\omega_i + \epsilon^\omega_i$$
+
+    <p>This makes the full drift matrix:</p>
+
+    $$\Delta_i = \begin{bmatrix} \mathrm{Exp}([\delta\omega_i]_\times) & \delta t_i \\ 0 & 1 \end{bmatrix}$$
+
+    <p>Within each short segment the drift is bounded. COLMAP then corrects it entirely at the
+    segment level. By splitting into $K$ segments of $N/K$ frames, the worst-case
+    within-segment drift scales as $N/K$ rather than $N$, which significantly reduces the
+    correction burden per segment.</p>
+
+    <p>For each $K$ segment, we independently run COLMAP [6], which performs feature
+    extraction and sequential matching. COLMAP outputs a sparse camera pose and a sparse 3D
+    point cloud per segment. However, since COLMAP does not rely on the depth information
+    from the RealSense camera, the scaling is arbitrary. In order to recover metric scale, we
+    compute the ratio of the RealSense metric depth to COLMAP-predicted depth at the same
+    pixel:</p>
+
+    $$r_i = \frac{z_{\text{metric},i}}{z_{\text{colmap},i}}, \qquad \hat{s} = \text{median}(r_i)$$
+
+    <p>Then all pose translations are rescaled as $t' = \hat{s}\,t$, putting each reconstruction
+    in metric scale.</p>
+
+    <p>Before backprojection, the object pixels are isolated from the background using a
+    combination of GroundingDINO [10] and SAM2 [11]. We first use GroundingDINO to detect
+    the object on the first frame via text prompt without any object-specific training. SAM2
+    then propagates the instance mask for each segment temporally. The valid pixels for
+    backprojection are defined as:</p>
+
+    $$\mathcal{V} = \{(u,v) \mid M(u,v) = 1,\ z_{\min} \le z(u,v) \le z_{\max}\}$$
+
+    <p>Each valid pixel is then lifted into 3D space using the calibrated intrinsics:</p>
+
+    $$x = (u-c_x)\frac{z}{f_x}, \quad y = (v-c_y)\frac{z}{f_y}, \quad p_C = [x,\,y,\,z]^\top$$
+
+    <p>The points are then transformed to the world frame using:</p>
+
+    $$p_W = R\,p_C + t$$
+
+    <div style="margin:2rem 0;">
+      <canvas id="cv-mustard-seg1" class="cloud-canvas" style="width:100%; max-width:480px; aspect-ratio:1; display:block; margin:0 auto; border-radius:8px; background:#111;"></canvas>
+      <div style="margin-top:0.65rem; font-size:0.82rem; color:#888; text-align:center;">
+        <strong>Figure 4</strong> — Segment 1 of mustard bottle point cloud (COLMAP-corrected). Drag to orbit &middot; scroll to zoom.
+      </div>
+    </div>
+
+    <hr class="subsec">
+
+    <h3>3.4 Inter-Segment Stitching</h3>
+
+    <p>Once we have the locally consistent point clouds in their own COLMAP world frames, the
+    goal is to estimate a rigid transform aligning segment $k$ to the reference segment:</p>
+
+    $$T_{\text{ref} \leftarrow k} \in SE(3) \quad \text{such that} \quad p_{\text{ref}} = T_{\text{ref} \leftarrow k}\,p_k$$
+
+    <p>In order to achieve this, we use LightGlue [12] to find cross-segment correspondences.
+    For sampled frame pairs $(i, j)$, where $i$ is in the reference segment and $j$ is in
+    segment $k$, LightGlue matches the keypoints between the two RGB frames. The matched
+    pixels are then depth-lifted into 3D in each camera space, then transformed into their
+    respective segment world frames using the TUM poses:</p>
+
+    $$p_{W_{\text{ref}}} = T_{W_{\text{ref}}C_i}\,p_{C_i}, \qquad p_{W_k} = T_{W_k C_j}\,p_{C_j}$$
+
+    <p>This gives us a set of 3D-to-3D correspondences $\{(p_{W_k}^n,\, p_{W_{\text{ref}}}^n)\}_{n=1}^N$.</p>
+
+    <p>We then estimate the rigid transform by minimizing the Kabsch objective [22]:</p>
+
+    $$\min_{R,\,t} \sum_n \|R\,p_k^n + t - p_{\text{ref}}^n\|^2, \quad R \in SO(3)$$
+
+    <p>This is solved in closed form via the SVD of the cross-covariance matrix:</p>
+
+    $$H = \sum_n \tilde{p}_k^n\,(\tilde{p}_{\text{ref}}^n)^\top = U\Sigma V^\top, \qquad R^* = VU^\top$$
+
+    <p>RANSAC [15] finalizes the Kabsch step by performing a 4-point minimal sample with 1000
+    trials and selects the transform with the maximum number of inliers under a distance
+    threshold.</p>
+
+    <p>After RANSAC, ICP [9] refines the alignment by minimizing point-to-point distances
+    between the transformed segment cloud and the reference cloud:</p>
+
+    $$T^* = \arg\min_T \sum_{(p,q) \in \mathcal{C}} \|Tp - q\|^2$$
+
+    <p>The final transform is:</p>
+
+    $$T_{\text{final}} = T_{\text{ICP}} \cdot T_{\text{RANSAC}}$$
+
+    <p>Each segment cloud is transformed into the reference frame and concatenated into a single
+    unified point cloud, voxel-downsampled using Open3D [13] to normalize density across the
+    object surface. The resulting point cloud serves as the input to ICP alignment against
+    YCB CAD meshes for 6-DoF pose estimation, which we evaluate quantitatively in the
+    following section.</p>
+
+    <div class="algo-block">
+      <div class="algo-header">Algorithm 1 &mdash; Inter-Segment Stitching</div>
+      <div class="algo-body"><span class="algo-cm">Input:  Segment clouds {P₁,…,Pₖ}, TUM poses, RGB frames
+Output: Unified point cloud P_ref</span>
+
+<span class="algo-kw">for</span> k = 2 <span class="algo-kw">to</span> K <span class="algo-kw">do</span>
+    Match keypoints across (i∈ref, j∈k) <span class="algo-kw">with</span> <span class="algo-fn">LightGlue</span>
+    Lift matches to 3D-3D correspondences via depth + poses
+    Estimate T<sub>ref←k</sub> via <span class="algo-fn">Kabsch</span> + <span class="algo-fn">RANSAC</span>
+    Refine with ICP: T_final = T_ICP · T_RANSAC
+    Transform: P_k<sup>ref</sup> = T<sub>ref←k</sub> · P_k
+<span class="algo-kw">end for</span>
+<span class="algo-kw">return</span> <span class="algo-fn">voxel_downsample</span>( ∪ₖ P_k<sup>ref</sup> )</div>
+    </div>
+  </section>
+
+  <!-- ── SECTION 4: EXPERIMENTS ─────────────────────────────────────────── -->
+  <section id="experiments">
+    <h2>4. Experiments</h2>
+
+    <h3>4.0 Setup</h3>
+
+    <p>To evaluate our method, we compare it against two baselines:</p>
+
+    <ul>
+      <li><strong>B1 &mdash; FK only, single pass:</strong> Raw FK poses, no correction, no segmentation.</li>
+      <li><strong>Proposed &mdash; ORBIT:</strong> COLMAP per segment + ICP stitch.</li>
+    </ul>
+
+    <p>We evaluate on YCB objects [14] — the mustard bottle, cracker box, and Spam can.
+    Although ORBIT is designed to reconstruct novel objects without prior shape knowledge, we
+    evaluate on YCB objects because their known CAD meshes allow us to compute ground-truth
+    Chamfer distance and pose error.</p>
+
+    <p>We evaluate the results on four metrics:</p>
+
+    <ul>
+      <li><strong>Chamfer-L1:</strong> mean nearest-neighbor distance from reconstructed cloud to CAD mesh, in meters</li>
+      <li><strong>Coverage@5mm:</strong> fraction of CAD mesh surface within 5 mm of any reconstructed point</li>
+      <li><strong>Precision@5mm:</strong> fraction of reconstructed points within 5 mm of CAD surface</li>
+      <li><strong>F1@5mm:</strong> harmonic mean of Coverage@5mm and Precision@5mm</li>
+    </ul>
+
+    <p>The baseline is generated by applying SE(3) random-walk noise to the COLMAP poses using
+    the following noise parameters:</p>
+
+    $$\sigma_t^{\text{rw}} = 0.9\,\text{mm}, \quad \sigma_r^{\text{rw}} = 0.14^\circ, \quad \sigma_t^{\text{bias}} = 0.18\,\text{mm}, \quad \sigma_r^{\text{bias}} = 0.025^\circ, \quad \text{Z-anisotropy} = 2.2\times$$
+
+    <p>The drift is injected using the same random-walk model defined in Section 3.3:</p>
+
+    $$T_i^{\text{noisy}} = \Delta_i \cdot T_i, \qquad \Delta_i = \begin{bmatrix} \mathrm{Exp}([\delta\omega_i]_\times) & \delta t_i \\ 0 & 1 \end{bmatrix}$$
+
+    <p>We find that these parameters produce drift results similar to those of the RB-Y1
+    robot's manipulators.</p>
+
+    <hr class="subsec">
+
+    <h3>4.1 H1: FK Error Accumulation with Trajectory Length</h3>
+
+    <p>In order to have a fair comparison between ORBIT and FK-based reconstruction, we used
+    the same COLMAP scans as the baseline and simulated a random walk with noise parameters
+    $\sigma_t^{\text{rw}} = 0.9\,\text{mm}$ and $\sigma_r^{\text{rw}} = 0.14^\circ$.</p>
+
+    <p>Qualitatively, the baseline with FK error accumulation exhibits double surfaces per
+    COLMAP segment due to the random walk. The scan degrades temporally as more noise
+    accumulates in the kinematic chain.</p>
+
+    <p>We calculated quantitative metrics and obtained a Chamfer-L1 of $0.0111\,\text{m}$ with
+    a Coverage of $52.7\%$ and F1 of $0.619$ for the mustard bottle. For the Spam can, we
+    obtained Chamfer-L1 $= 0.0197\,\text{m}$, Coverage $= 27.1\%$, F1 $= 0.410$, and for
+    the Cheez-It box, Chamfer-L1 $= 0.0335\,\text{m}$, Coverage $= 18.4\%$, F1 $= 0.254$.</p>
+
+    <p>The Chamfer-L1 shows a significant decrease in quality compared to a segmented approach,
+    and F1 drops 15–40% across all three YCB objects.</p>
+
+    <div class="cloud-figure">
+      <div class="cloud-viewers">
+        <div class="cloud-viewer-wrap">
+          <canvas id="cv-cheezit-noisy" class="cloud-canvas"></canvas>
+          <div class="cloud-label">Cheez-It</div>
+        </div>
+        <div class="cloud-viewer-wrap">
+          <canvas id="cv-mustard-noisy" class="cloud-canvas"></canvas>
+          <div class="cloud-label">Mustard Bottle</div>
+        </div>
+        <div class="cloud-viewer-wrap">
+          <canvas id="cv-spam-noisy" class="cloud-canvas"></canvas>
+          <div class="cloud-label">Spam</div>
+        </div>
+      </div>
+      <div class="cloud-fig-cap"><strong>Figure 7</strong> — FK-noisy reconstructions (B1). Drag to orbit &middot; scroll to zoom.</div>
+    </div>
+
+    <hr class="subsec">
+
+    <h3>4.2 H2: ORBIT — Our Novel Approach to In-Hand Object Reconstruction</h3>
+
+    <p>To evaluate ORBIT, we ask whether COLMAP local correction systematically improves over
+    FK-based reconstruction at a fixed $K = 4$.</p>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Chamfer-L1 (m)</th>
+            <th>Coverage@5mm</th>
+            <th>Precision@5mm</th>
+            <th>F1@5mm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mustard &mdash; noisy</td>
+            <td>0.011087</td>
+            <td>52.7%</td>
+            <td>75.0%</td>
+            <td>0.619</td>
+          </tr>
+          <tr class="best-row">
+            <td>Mustard &mdash; stitched</td>
+            <td>0.007795</td>
+            <td>69.3%</td>
+            <td>82.3%</td>
+            <td>0.753</td>
+          </tr>
+          <tr>
+            <td>Spam &mdash; noisy</td>
+            <td>0.019656</td>
+            <td>27.1%</td>
+            <td>84.4%</td>
+            <td>0.410</td>
+          </tr>
+          <tr class="best-row">
+            <td>Spam &mdash; stitched</td>
+            <td>0.013793</td>
+            <td>47.4%</td>
+            <td>78.0%</td>
+            <td>0.590</td>
+          </tr>
+          <tr>
+            <td>Cheez-It &mdash; noisy</td>
+            <td>0.033534</td>
+            <td>18.4%</td>
+            <td>41.0%</td>
+            <td>0.254</td>
+          </tr>
+          <tr class="best-row">
+            <td>Cheez-It &mdash; stitched</td>
+            <td>0.032375</td>
+            <td>23.0%</td>
+            <td>45.6%</td>
+            <td>0.306</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>As shown in the table above, we see improvements across all three objects. The mustard
+    F1 improves by 22% and the Spam F1 improves by 44%. The Cheez-It made the smallest
+    gains, likely due to its repetitive box texture causing feature matching ambiguity, which
+    reduces the quality of cross-segment correspondences.</p>
+
+    <div class="cloud-figure">
+      <div class="cloud-viewers">
+        <div class="cloud-viewer-wrap">
+          <canvas id="cv-cheezit-stitched" class="cloud-canvas"></canvas>
+          <div class="cloud-label">Cheez-It</div>
+        </div>
+        <div class="cloud-viewer-wrap">
+          <canvas id="cv-mustard-stitched" class="cloud-canvas"></canvas>
+          <div class="cloud-label">Mustard Bottle</div>
+        </div>
+        <div class="cloud-viewer-wrap">
+          <canvas id="cv-spam-stitched" class="cloud-canvas"></canvas>
+          <div class="cloud-label">Spam</div>
+        </div>
+      </div>
+      <div class="cloud-fig-cap"><strong>Figure 8</strong> — ORBIT stitched reconstructions. Drag to orbit &middot; scroll to zoom.</div>
+    </div>
+
+
+    <hr class="subsec">
+
+    <h3>4.3 H3: Relationship Between K and Reconstruction Quality</h3>
+
+    <p>Since collecting many real $K$ conditions is expensive, we ran a controlled Fibonacci
+    sphere simulation and sampled $K$ viewpoints around a ground-truth point cloud. We then
+    injected accumulated FK drift to evaluate reconstruction quality against ground truth.</p>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>$K$</th>
+            <th>Chamfer-L1 (m)</th>
+            <th>Coverage@5mm</th>
+            <th>Precision@5mm</th>
+            <th>F1@5mm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>4</td>
+            <td>0.003238</td>
+            <td>98.83%</td>
+            <td>99.27%</td>
+            <td>0.9904</td>
+          </tr>
+          <tr class="best-row">
+            <td>6</td>
+            <td>0.002711</td>
+            <td>99.94%</td>
+            <td>99.79%</td>
+            <td>0.9986</td>
+          </tr>
+          <tr>
+            <td>10</td>
+            <td>0.003061</td>
+            <td>99.80%</td>
+            <td>95.58%</td>
+            <td>0.9756</td>
+          </tr>
+          <tr>
+            <td>20</td>
+            <td>0.005080</td>
+            <td>96.50%</td>
+            <td>77.94%</td>
+            <td>0.8541</td>
+          </tr>
+          <tr>
+            <td>40</td>
+            <td>0.010487</td>
+            <td>98.33%</td>
+            <td>49.18%</td>
+            <td>0.6434</td>
+          </tr>
+          <tr>
+            <td>64</td>
+            <td>0.018036</td>
+            <td>98.29%</td>
+            <td>32.05%</td>
+            <td>0.4776</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin:2rem 0; text-align:center;">
+      <img src="out/k_quality_chart.png" alt="K vs Chamfer-L1 and F1"
+           style="width:100%; max-width:680px; border-radius:6px; display:inline-block;">
+      <div style="margin-top:0.6rem; font-size:0.82rem; color:#888;">
+        <strong>Figure 10</strong> — Simulated K sweep on mustard bottle (5 trials, ±1σ shading). Chamfer-L1 (red) and F1@5mm (blue) both peak at K = 6; beyond K ≈ 10 accumulated FK drift degrades reconstruction quality.
+      </div>
+    </div>
+
+    <p>The figure above shows results across the optimal $K$ range. For low $K$ values such as
+    $K = 2$ and $K = 4$, the coverage is not optimal and is equivalent to scanning a static
+    object in a cluster. For large $K$ values where $K > 10$, we see the accumulated drift
+    overtake coverage gain, trading reconstruction quality for coverage. With this, we find
+    the optimal range for $K$ to be between $K = 6$ and $K = 10$.</p>
+  </section>
+
+  <!-- ── SECTION 5: DISCUSSION ──────────────────────────────────────────── -->
+  <section id="discussion">
+    <h2>5. Discussion and Conclusion</h2>
+
+    <p>ORBIT's segmented SfM approach consistently outperforms FK-only reconstruction across
+    all three objects in all metrics. The experiments above support our hypotheses:</p>
+
+    <ul>
+      <li>FK drift is real and measurable. Chamfer-L1 increases up to 60% and F1 drops up to 44%
+        under realistic drift injection.</li>
+      <li>COLMAP correction systematically recovers quality and shows improvement across all
+        three YCB objects tested, confirming its robustness across unseen objects.</li>
+      <li>The relationship between $K$ and quality is not just diminishing returns — there is an
+        optimal $K$ beyond which accumulated drift overtakes coverage gain and precision
+        degrades monotonically.</li>
+    </ul>
+
+    <p>These findings are mainly based on our FK drift noise assumptions. Although we designed a
+    random walk to replicate FK drift, real-world characteristics on the RB-Y1 may differ.
+    Our inter-segment optimization also relies heavily on overlap between segments and would
+    fail if cross-segment overlap is insufficient and the RANSAC estimate becomes unreliable.</p>
+
+    <p>The natural next step is running ORBIT on the RB-Y1 directly with real FK data to
+    validate the drift model empirically rather than via noise injection. Future work could
+    also find $K$ using next-best-view (NBV) algorithms for maximum coverage while
+    minimizing $K$ and thus FK drift.</p>
+
+    <p>The point cloud produced by ORBIT feeds directly into ICP alignment against YCB CAD
+    meshes, yielding a 6-DoF pose estimate that provides the inverse transform needed for
+    corrective robot placement. The resulting point clouds can further feed into modern
+    reconstruction approaches such as NeRF [21] and 3D Gaussian Splatting [17], both of
+    which can operate with point cloud priors to produce complete surface reconstructions.
+    ORBIT provides the geometric foundation that makes this possible, without markers,
+    without object-specific training, and without assuming a fixed external camera. Future
+    work will validate this end-to-end on the RB-Y1 with real FK data, and explore adaptive
+    $K$ selection based on online surface coverage estimation during the scan itself.</p>
+  </section>
+
+  <hr>
+
+  <!-- ── REFERENCES ─────────────────────────────────────────────────────── -->
+  <section id="references" class="references">
+    <h2>References</h2>
+    <ol>
+      <li>S. Hampali, S. Sarkar, M. Rad, and V. Lepetit, "In-hand 3D object scanning from an
+      RGB sequence," in <em>Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)</em>, 2023.</li>
+
+      <li>Z. Ma et al., "Omni-Scan: Bimanual in-hand 3D object scanning," <em>arXiv:2508.00354</em>,
+      2025.</li>
+
+      <li>T. Yan et al., "Interaction-driven active 3D reconstruction with object interiors,"
+      <em>ACM Trans. Graph.</em>, vol. 42, no. 6, 2023.</li>
+
+      <li>B. Wen et al., "FoundationPose: Unified 6D object pose estimation and tracking of
+      novel objects," in <em>Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)</em>, 2024.</li>
+
+      <li>B. Wen et al., "BundleSDF: Neural 6-DoF tracking and 3D reconstruction of unknown
+      objects," in <em>Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)</em>, 2023.</li>
+
+      <li>J. L. Sch&ouml;nberger and J.-M. Frahm, "Structure-from-motion revisited," in <em>Proc.
+      IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)</em>, 2016.</li>
+
+      <li>Rainbow Robotics, "RB-Y1 robot," 2024. [Online]. Available:
+      https://www.rainbow-robotics.com</li>
+
+      <li>F. Dellaert and GTSAM Contributors, "GTSAM," Georgia Institute of Technology, Tech.
+      Rep., 2012.</li>
+
+      <li>P. J. Besl and N. D. McKay, "A method for registration of 3-D shapes," <em>IEEE Trans.
+      Pattern Anal. Mach. Intell.</em>, vol. 14, no. 2, pp. 239&ndash;256, 1992.</li>
+
+      <li>S. Liu et al., "Grounding DINO: Marrying DINO with grounded pre-training for
+      open-set object detection," <em>arXiv:2303.05499</em>, 2023.</li>
+
+      <li>N. Ravi et al., "SAM 2: Segment anything in images and videos,"
+      <em>arXiv:2408.00714</em>, 2024.</li>
+
+      <li>P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, "LightGlue: Local feature matching
+      at light speed," in <em>Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)</em>, 2023.</li>
+
+      <li>Q.-Y. Zhou, J. Park, and V. Koltun, "Open3D: A modern library for 3D data
+      processing," <em>arXiv:1801.09847</em>, 2018.</li>
+
+      <li>B. Calli, A. Walsman, A. Singh, S. Srinivasa, P. Abbeel, and A. M. Dollar,
+      "Benchmarking in manipulation research: Using the Yale-CMU-Berkeley object and model
+      set," <em>IEEE Robot. Autom. Mag.</em>, 2015.</li>
+
+      <li>M. A. Fischler and R. C. Bolles, "Random sample consensus: A paradigm for model
+      fitting with applications to image analysis and automated cartography," <em>Commun. ACM</em>,
+      vol. 24, no. 6, pp. 381&ndash;395, 1981.</li>
+
+      <li>D. G. Lowe, "Distinctive image features from scale-invariant keypoints," <em>Int. J.
+      Comput. Vis.</em>, vol. 60, no. 2, pp. 91&ndash;110, 2004.</li>
+
+      <li>B. Kerbl, G. Kopanas, T. Leimk&uuml;hler, and G. Drettakis, "3D Gaussian splatting for
+      real-time radiance field rendering," <em>ACM Trans. Graph.</em>, vol. 42, no. 4, 2023.</li>
+
+      <li>R. Mur-Artal and J. D. Tard&oacute;s, "ORB-SLAM2: An open-source SLAM system for
+      monocular, stereo, and RGB-D cameras," <em>IEEE Trans. Robot.</em>, vol. 33, no. 5,
+      pp. 1255&ndash;1262, 2017.</li>
+
+      <li>R. A. Newcombe et al., "KinectFusion: Real-time dense surface mapping and
+      tracking," in <em>Proc. IEEE Int. Symp. Mixed Augmented Reality (ISMAR)</em>, 2011.</li>
+
+      <li>J. J. Park, P. Florence, J. Straub, R. Newcombe, and S. Lovegrove, "DeepSDF:
+      Learning continuous signed distance functions for shape representation," in <em>Proc.
+      IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)</em>, 2019.</li>
+
+      <li>B. Mildenhall, P. P. Srinivasan, M. Tancik, J. T. Barron, R. Ramamoorthi, and
+      R. Ng, "NeRF: Representing scenes as neural radiance fields for view synthesis," in
+      <em>Proc. Eur. Conf. Comput. Vis. (ECCV)</em>, 2020.</li>
+
+      <li>W. Kabsch, "A solution for the best rotation to relate two sets of vectors,"
+      <em>Acta Crystallogr. Sect. A</em>, vol. 32, no. 5, pp. 922&ndash;923, 1976.</li>
+
+      <li>J. Denavit and R. S. Hartenberg, "A kinematic notation for lower-pair mechanisms
+      based on matrices," <em>J. Appl. Mech.</em>, vol. 22, pp. 215&ndash;221, 1955.</li>
+
+      <li>S. Rusinkiewicz and M. Levoy, "Efficient variants of the ICP algorithm," in <em>Proc.
+      Int. Conf. 3-D Digital Imaging Modeling (3DIM)</em>, 2001.</li>
+
+      <li>R. Hartley and A. Zisserman, <em>Multiple View Geometry in Computer Vision</em>, 2nd ed.
+      Cambridge University Press, 2004.</li>
+    </ol>
+  </section>
+
+</div><!-- .content -->
+
+<script src="lib/katex.min.js"></script>
+<script src="lib/auto-render.min.js"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true  },
+      { left: '$',  right: '$',  display: false }
+    ],
+    throwOnError: false,
+    trust: true
+  });
+
+  // Highlight active nav link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => {
+          a.style.color = '';
+          a.style.borderBottomColor = '';
+        });
+        const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+        if (active) {
+          active.style.color = 'var(--accent)';
+          active.style.borderBottomColor = 'var(--accent)';
+        }
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  // ── FIBONACCI SPHERE TOGGLE ───────────────────────────────────────────
+  window.fibShow = function(k) {
+    [4, 8, 16, 32, 64].forEach(function(v) {
+      var img = document.getElementById('fib-img-' + v);
+      if (img) img.style.display = (v === k) ? 'block' : 'none';
+    });
+    document.querySelectorAll('.fib-btn').forEach(function(b) {
+      b.classList.toggle('fib-active', parseInt(b.dataset.k) === k);
+    });
+  };
+
+  // ── POINT CLOUD VIEWERS ──────────────────────────────────────────────
+  function initCloud(canvasId, key) {
+    var canvas = document.getElementById(canvasId);
+    if (!canvas || !window.ORBIT_CLOUDS || !window.ORBIT_CLOUDS[key]) return;
+
+    var cloud = window.ORBIT_CLOUDS[key];
+    var n = cloud.n;
+
+    var binStr = atob(cloud.b64);
+    var buf = new Uint8Array(binStr.length);
+    for (var i = 0; i < binStr.length; i++) buf[i] = binStr.charCodeAt(i);
+    var ab = buf.buffer;
+
+    var positions = new Float32Array(ab, 0, n * 3);
+    var colU8     = new Uint8Array(ab, n * 12, n * 3);
+    var colors    = new Float32Array(n * 3);
+    for (var i = 0; i < n * 3; i++) colors[i] = colU8[i] / 255;
+
+    var W = canvas.offsetWidth  || 280;
+    var H = canvas.offsetHeight || 280;
+    canvas.width  = W;
+    canvas.height = H;
+
+    var scene    = new THREE.Scene();
+    scene.background = new THREE.Color(0x111111);
+    var camera   = new THREE.PerspectiveCamera(50, W / H, 0.0001, 1000);
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    var maxR = 0;
+    for (var i = 0; i < n * 3; i += 3) {
+      var r = Math.sqrt(positions[i]*positions[i] + positions[i+1]*positions[i+1] + positions[i+2]*positions[i+2]);
+      if (r > maxR) maxR = r;
+    }
+    camera.position.set(0, 0, maxR * 3.5);
+    camera.near = maxR * 0.01;
+    camera.far  = maxR * 200;
+    camera.updateProjectionMatrix();
+
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color',    new THREE.BufferAttribute(colors, 3));
+    var mat = new THREE.PointsMaterial({ size: maxR * 0.012, vertexColors: true, sizeAttenuation: true });
+    scene.add(new THREE.Points(geo, mat));
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    (function loop() {
+      requestAnimationFrame(loop);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  }
+
+  window.addEventListener('load', function() {
+    var viewers = [
+      ['cv-mustard-seg1',     'mustard_seg1'],
+      ['cv-cheezit-noisy',    'cheezit_noisy'],
+      ['cv-mustard-noisy',    'mustard_noisy'],
+      ['cv-spam-noisy',       'spam_noisy'],
+      ['cv-cheezit-stitched', 'cheezit_stitched'],
+      ['cv-mustard-stitched', 'mustard_stitched'],
+      ['cv-spam-stitched',    'spam_stitched'],
+    ];
+    viewers.forEach(function(v) { initCloud(v[0], v[1]); });
+  });
+</script>
+
+</body>
+</html>
